@@ -6,9 +6,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node src/build.mjs",
-    "viewer": "node src/viewer.mjs",
-    "test": "node src/check.mjs"
+    "build": "node src/build.mjs && node src/terrain/build.mjs",
+    "viewer": "node src/viewer.mjs && node src/terrain/viewer.mjs",
+    "test": "node src/check.mjs && node src/terrain/viewer.mjs"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",

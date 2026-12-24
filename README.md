@@ -1,8 +1,8 @@
 # OpenYagami
 
-慶應義塾大学 矢上キャンパスの非公式3Dモデルです。創想館を中心に、19棟の建物、広場、運動場、植栽を収録しています。各棟を個別に選択できるので、キャンパス全体の俯瞰から一棟だけの表示まで切り替えられます。
+慶應義塾大学 矢上キャンパスの非公式3Dモデルです。創想館を中心に、地形版ではYILを含む20棟、ほかの3版では19棟の建物、広場、運動場、植栽を収録しています。各棟を個別に選択できるので、キャンパス全体の俯瞰から一棟だけの表示まで切り替えられます。
 
-*An unofficial 3D model of Keio University's Yagami Campus in Yokohama, Japan. Includes 19 individually selectable buildings, an offline viewer and procedural model generators.*
+*An unofficial 3D model of Keio University's Yagami Campus in Yokohama, Japan. The terrain edition includes 20 individually selectable buildings, an offline viewer and procedural model generators.*
 
 ![矢上キャンパスの全景](previews/campus.jpg)
 
@@ -10,11 +10,12 @@
 
 | GLB | 容量 | 特徴 | 棟別データ |
 | --- | ---: | --- | --- |
+| [Terrain 地形版](models/terrain/Yagami.glb) | 47.5 MB | 高低差、渡り廊下、11棟の奥まった入口、創想館の曲面ガラス、YIL | [JSON](models/terrain/buildings.json) |
 | [Standard 通常版](models/standard/Yagami.glb) | 32.8 MB | 外壁・窓・樹木などのテクスチャを内蔵。タイル仕上げの大階段と矢上坂を収録 | [JSON](models/standard/buildings.json) |
 | [Lite 軽量版](models/lite/Yagami.glb) | 7.4 MB | 建物や植栽を簡略化。全景の表示向け | [JSON](models/lite/buildings.json) |
 | [Festival 装飾版](models/festival/Yagami.glb) | 14.7 MB | 祭りをイメージした彩色階段と電飾。画像テクスチャなし | [JSON](models/festival/buildings.json) |
 
-GLBは単体で開けます。Blenderでは「ファイル → インポート → glTF 2.0」、Three.jsでは `GLTFLoader` を使用します。3版とも同じファイル名なので、保存時は版ごとにフォルダを分けてください。
+GLBは単体で開けます。Blenderでは「ファイル → インポート → glTF 2.0」、Three.jsでは `GLTFLoader` を使用します。4版とも同じファイル名なので、保存時は版ごとにフォルダを分けてください。
 
 | 創想館の大階段 | 電飾のある夜景 |
 | --- | --- |
@@ -31,10 +32,11 @@ npm ci
 npm run viewer
 ```
 
-`models/` の配布用GLBから、モデルを内蔵したHTMLを生成します。通常版は `dist/viewer/standard.html`、軽量版は `lite.html`、装飾版は `festival.html` です。生成後は各HTMLを単独で WebGL 2 対応ブラウザで開けます。サーバーやインターネット接続は不要です。
+`models/` の配布用GLBから、モデルを内蔵したHTMLを生成します。地形版は `dist/viewer/terrain.html`、通常版は `dist/viewer/standard.html`、軽量版は `lite.html`、装飾版は `festival.html` です。生成後は各HTMLを単独で WebGL 2 対応ブラウザで開けます。サーバーやインターネット接続は不要です。
 
 - ドラッグで回転、Shift＋ドラッグで移動、ホイールでズームします。
 - 建物を選ぶとその棟に近づきます。「この棟のみ」で周囲を非表示にできます。
+- 地形版では「11棟入口」「西館」「東館」「YIL」で各外観を確認できます。Hキーで操作欄を開閉できます。
 - 通常版と装飾版では「大階段」で地上視点に移動し、装飾の表示も切り替えられます。
 
 ## モデルを再生成する
@@ -46,7 +48,7 @@ npm ci
 npm run build
 ```
 
-生成したGLBと棟別JSONは `dist/standard/`、`dist/lite/`、`dist/festival/` に保存されます。
+生成したGLBと棟別JSONは `dist/terrain/`、`dist/standard/`、`dist/lite/`、`dist/festival/` に保存されます。
 
 ## モデルの構造
 
@@ -56,17 +58,19 @@ npm run build
 - `buildings.json` の `x` と `z` は各グループの基準点です。`sourceId` は原典の建物ID、`height` は原典に基づく高さです。複数棟が同じ原典IDを参照する場合があります。
 - 通常版と装飾版の `Approach` は矢上坂、`Illumination` は電飾です。装飾版の `StairArt` は階段の彩色部分です。
 
+地形版は Y=0 を標高25.1 mと仮定しています。11棟はB2・B1・1F・2Fの4層で、1F入口の後退距離は仮に2.2 mとしています。YILは独自に追加したため sourceId は illustrative で、位置と高さは推定です。
+
 ## 開発と検証
 
-`data/survey.json` に3版共通の建物範囲と高さを収録しています。`src/standard.mjs`、`src/lite.mjs`、`src/festival.mjs` が各版の形状を組み立て、`src/materials.mjs` が通常版のテクスチャを描画します。
+`data/survey.json` に既存3版共通の建物範囲と高さを収録しています。`src/standard.mjs`、`src/lite.mjs`、`src/festival.mjs` が各版の形状を組み立て、`src/materials.mjs` が通常版のテクスチャを描画します。
 
-- `npm test` で同梱の3版を読み込み、棟数、基準点、テクスチャなどを検査します。
-- `npm run build` で3版を再生成・検査し、GLBと棟別JSONを `dist/<版名>/` に出力します。元の都市モデルの再取得は不要です。
+- `npm test` で同梱の4版を読み込み、棟数、基準点、テクスチャなどを検査します。
+- `npm run build` で4版を再生成・検査し、GLBと棟別JSONを `dist/<版名>/` に出力します。元の都市モデルの再取得は不要です。
 - `models/` は配布用です。変更を反映する際は生成結果を確認し、該当版のGLBとJSONを一緒に更新してください。
 
 ## 出典と利用条件
 
-国土交通省 Project PLATEAU「3D都市モデル 横浜市（2024年度）」港北区の建築物LOD1を加工しました。外装や地形には推定を含み、建物内部は収録していません。測量や避難経路の判断には使用できません。
+国土交通省 Project PLATEAU「3D都市モデル 横浜市（2024年度）」港北区の建築物LOD1を加工しました。外装や地形には推定を含み、室内は外から見える部分のみ簡略化しています。測量や避難経路の判断には使用できません。
 
 | 対象 | ライセンス |
 | --- | --- |

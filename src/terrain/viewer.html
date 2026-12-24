@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
+    OpenYagami · 矢上キャンパス
+  </title>
+  <style>
+    body {
+      margin: 0;
+      color: #17334d;
+      background: #dee9ec;
+      font:
+        14px 'Yu Gothic',
+        sans-serif;
+    }
+    canvas {
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    header,
+    footer {
+      position: fixed;
+      left: 4vw;
+      right: 4vw;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    header > div,footer span {background:#eff6f9ed;border-radius:7px;padding:6px 10px}
+    header {
+      top: 4vh;
+    }
+    footer {
+      bottom: 3vh;
+      font-size: 12px;
+    }
+    footer a {
+      pointer-events: auto;
+      color: inherit;
+    }
+    nav {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 34px);
+    }
+    small {
+      letter-spacing: 0.2em;
+      color: #13757a;
+      font-weight: bold;
+    }
+    select,
+    button {
+      border: 1px solid #9eb1bc;
+      border-radius: 7px;
+      background: white;
+      font: inherit;
+      color: inherit;
+      padding: 9px;
+      cursor: pointer;
+      max-width: 84vw;
+    }
+    body.night {
+      background: #071525;
+      color: #e9f2ff;
+    }
+    body.night small {
+      color: #87dbd8;
+    }
+    body.night nav > * {
+      background: #132a42;
+    }
+    footer span,
+    h1 {
+      background: color-mix(in srgb, Canvas 0%, transparent);
+      text-shadow: 0 0 5px #d7e0e7;
+    }
+    body.night footer span,
+    body.night h1 {
+      text-shadow: 0 0 5px #000;
+    }
+
+#scale{position:fixed;left:4vw;bottom:14vh;color:#152a3c;background:#ffffffea;padding:12px 16px;border-radius:8px;font-size:12px}
+#scale div{background:linear-gradient(90deg,#235687,#4fa78b,#f2d887);height:10px;width:220px;margin:6px 0}
+#scale aside{display:flex;justify-content:space-between}
+nav button.active{background:#174c5f;color:white}
+@media(max-width:720px){header{top:10px;gap:4px}nav button,nav select{padding:5px;font-size:12px}footer{font-size:10px;gap:3px}#scale{bottom:16vh}}
+footer span{background:#eff6f9e8}@media(min-width:1100px){nav button,nav select{font-size:13px;padding:7px}header>div{max-width:238px}header h1{font-size:24px}header small{font-size:10px;letter-spacing:1px}}
+body.clean header,body.clean footer span:first-child{display:none}</style>
+<section hidden id="scale">モデル地盤標高（推定） · 等高線 2 m<div></div><aside><b>6 m</b><b>16 m</b><b>26 m</b></aside></section>
+  <canvas></canvas>
+  <header>
+    <div>
+      <small>OpenYagami　/　外観改訂版 · 非公式</small>
+      <h1>矢上キャンパス</h1>
+    </div>
+    <nav>
+      <select aria-label="表示する建物">
+        <option value="all">全体を表示</option></select
+      ><button id="single" disabled>この棟のみ</button><button id="topview">真上から</button
+      ><button id="relief">標高を色分け</button><button id="profile">斜面を見る</button><button id="bridge">渡り廊下</button><button id="yil">YIL</button><button id="west">西館</button><button id="east">東館</button><button id="hall">11棟入口</button><button id="tower">14棟全景</button><button id="entrance">大階段</button
+      ><button id="bare">地形のみ</button><button id="reset">初期位置</button>
+    </nav>
+  </header>
+  <footer>
+    <span>Hで操作欄を開閉　ドラッグで回転　ホイールで拡大・縮小　Shift＋ドラッグで移動</span
+    ><span>MODEL_CREATOR · <a href="MODEL_LICENSE">CC BY 4.0</a> ·
+      <a href="MODEL_SOURCE">横浜市 PLATEAU 横浜市（2024年度）</a> 港北区LOD1・<a href="https://maps.gsi.go.jp/development/hyokochi.html">国土地理院 標高・標準地図・全国最新写真</a>を加工</span>
+  </footer>
+  <!-- Viewer code only: VIEWER_LICENSE -->
+  <script>
+    const cv = document.querySelector('canvas'),
+      gl = cv.getContext('webgl2', { antialias: true }),
+      sel = document.querySelector('select'),
+      items = BUILDING_DATA;
+    if (!gl) {
+      document.querySelector('h1').textContent = 'WebGL 2対応ブラウザで開いてください';
+      throw Error('WebGL2');
+    }
+    const file = Uint8Array.from(atob('ASSET_DATA'), (s) => s.charCodeAt(0)),
+      len = new DataView(file.buffer).getUint32(12, true),
+      g = JSON.parse(new TextDecoder().decode(file.slice(20, 20 + len))),
+      start = len + 28;
+    const program = gl.createProgram();
+    function shader(t, src) {
+      let s = gl.createShader(t);
+      gl.shaderSource(s, '#version 300 es\n' + src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+      gl.attachShader(program, s);
+    }
+    shader(
+      gl.VERTEX_SHADER,
+      `layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec2 texcoord;out vec2 UV;out float altitude;
+uniform vec3 eye,side,up,dir,offset;uniform float aspect,zoom;out vec3 ray;out vec3 N;
+void main(){altitude=p.y+offset.y+25.1;vec3 v=p+offset-eye;ray=v;float d=dot(dir,v);gl_Position=vec4(dot(side,v)*zoom/aspect,dot(up,v)*zoom,d*1.0001-.45,d);N=n;UV=texcoord;}`,
+    );
+    shader(
+      gl.FRAGMENT_SHADER,
+      `precision highp float;in vec3 ray;in vec3 N;in vec2 UV;in float altitude;uniform float relief;uniform sampler2D surface;uniform vec3 col;uniform float opacity,dark,emit;
+out vec4 frag;void main(){vec3 n=normalize(N);float l=max(0.,dot(n,normalize(vec3(-.8,1.,.6))));
+vec3 v=pow(col,vec3(.45455))*(vec3(.54,.63,.78)+l*vec3(.56,.47,.38));
+if(relief>0.5){
+ float t=clamp((altitude-6.)/20.,0.,1.);
+ vec3 c=mix(vec3(.14,.34,.53),vec3(.31,.66,.55),min(1.,2.*t));
+ c=mix(c,vec3(.95,.85,.53),max(0.,2.*t-1.));
+ float line=abs(fract(altitude*.5+.5)-.5);
+ float grad=fwidth(altitude);
+ float ink=(1.-smoothstep(0.,max(.003,grad*.55),line))*smoothstep(.002,.05,grad);
+ frag=vec4(c*(.74+.34*l)*(1.-.5*ink),1.);return;
+}
+
+if(opacity<1.){
+  float sky=smoothstep(-.18,.56,normalize(ray).y);
+  v=mix(vec3(.08,.14,.19),vec3(.69,.84,.98),sky);
+}
+if(emit<-.5)v*=vec3(1.39,1.28,1.11);
+if(emit>1.5)v=vec3(1.17,.72,.28);
+frag=vec4(mix(v,v*vec3(.23,.32,.51)+vec3(.98,.78,.54)*clamp(emit,0.,1.),dark)*texture(surface,UV).rgb,opacity);}`,
+    );
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    gl.enable(gl.DEPTH_TEST);
+    const loc = Object.fromEntries(
+      'eye side up dir offset aspect zoom col dark emit opacity relief'
+        .split(' ')
+        .map((k) => [k, gl.getUniformLocation(program, k)]),
+    );
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, file.subarray(start), gl.STATIC_DRAW);
+    const idx = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, file.subarray(start), gl.STATIC_DRAW);
+    const offset = (a) => (g.bufferViews[a.bufferView].byteOffset || 0) + (a.byteOffset || 0);
+    const white = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, white);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA,
+      1,
+      1,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      new Uint8Array([255, 255, 255, 255]),
+    );
+    const textures = (g.images ?? []).map((image) => {
+      const b = g.bufferViews[image.bufferView],
+        texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        1,
+        1,
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        new Uint8Array([255, 255, 255, 255]),
+      );
+      createImageBitmap(
+        new Blob([file.subarray(start + b.byteOffset, start + b.byteOffset + b.byteLength)], {
+          type: 'image/png',
+        }),
+      ).then((bitmap) => {
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        bitmap.close();
+        render();
+      });
+      return texture;
+    });
+    const meshes = [];
+    for (let root of g.scenes[0].nodes) {
+      const group = g.nodes[root];
+      for (let child of group.children) {
+        const p = g.meshes[g.nodes[child].mesh].primitives[0],
+          m = g.materials[p.material],
+          vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx);
+        ['POSITION', 'NORMAL', 'TEXCOORD_0'].forEach((k, j) => {
+          let a = g.accessors[p.attributes[k]];
+          if (!a) return;
+          gl.enableVertexAttribArray(j);
+          gl.vertexAttribPointer(
+            j,
+            j === 2 ? 2 : 3,
+            a.componentType,
+            false,
+            g.bufferViews[a.bufferView].byteStride || 0,
+            offset(a),
+          );
+        });
+        meshes.push({
+          vao,
+          texture: textures[m.pbrMetallicRoughness.baseColorTexture?.index] ?? white,
+          id: group.name,
+          center: group.matrix?.slice(12, 15) || [0, 0, 0],
+          opacity:m.pbrMetallicRoughness.baseColorFactor[3],color: m.pbrMetallicRoughness.baseColorFactor.slice(0, 3),
+          glow:['stucco','ceramic','rose','sash'].includes(m.name)?-1:m.name==='lantern'?2:['lit', 'lamp', 'hall','lantern'].includes(m.name),
+          a: g.accessors[p.indices],
+        });
+      }
+    }
+    if (!meshes.some((m) => m.id === 'Approach')) document.querySelector('#entrance').hidden = true;
+    meshes.sort((a,b)=>b.opacity-a.opacity);
+    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    let zoom=2.6;let highlight=false;
+    let colored=false,bare=false;
+    let theta,
+      phi,
+      dist,
+      center,
+      night = false,
+      solo = false;
+    const btn = document.querySelector('#single');
+    for (let [id, label] of items) sel.add(new Option(label, id));
+    function render() {
+      const ratio = Math.min(2, devicePixelRatio),
+        w = Math.round(cv.clientWidth * ratio),
+        h = Math.round(cv.clientHeight * ratio);
+      if (cv.width !== w || cv.height !== h) {
+        cv.width = w;
+        cv.height = h;
+      }
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(...(night ? [0.03, 0.078, 0.14, 1] : [0.855, 0.9, 0.926, 1]));
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      let a = Math.cos(theta),
+        b = Math.sin(theta),
+        u = Math.cos(phi),
+        v = Math.sin(phi),
+        dir = [-b * u, -v, -a * u];
+      gl.uniform3fv(loc.side, [a, 0, -b]);
+      gl.uniform3fv(loc.dir, dir);
+      gl.uniform3fv(loc.up, [-b * v, u, -a * v]);
+      gl.uniform3fv(
+        loc.eye,
+        center.map((n, i) => n - dist * dir[i]),
+      );
+      gl.uniform1f(loc.zoom,zoom);gl.uniform1f(loc.aspect, w / h);
+      gl.uniform1f(loc.dark, +night);
+      for (let m of meshes) {
+        if(m.opacity<1){gl.enable(gl.BLEND);gl.enable(gl.CULL_FACE);gl.depthMask(false)}
+        gl.uniform1f(loc.opacity,m.opacity);
+        if (solo && m.id !== sel.value) continue;
+        if(bare&&!['Ground','Section'].includes(m.id))continue
+        gl.uniform1f(loc.relief,+(colored&&m.id==='Ground'))
+        gl.bindTexture(gl.TEXTURE_2D, m.texture);
+        gl.bindVertexArray(m.vao);
+        gl.uniform3fv(loc.col, highlight && m.id.startsWith('Bridge_')?[1,.17,.015]:m.color);
+        gl.uniform1f(loc.emit, +m.glow);
+        gl.uniform3fv(loc.offset, m.center);
+        gl.drawElements(gl.TRIANGLES, m.a.count, m.a.componentType, offset(m.a));
+      }gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+    }
+    function focusBuilding() {zoom=2.6;
+      highlight=false;document.querySelector('#bridge').classList.remove('active');
+      terrainMode(false);
+      const item = items.find((i) => i[0] === sel.value);
+      center = item ? [...item[2]] : [40, -2, 9];
+      dist = (item ? item[3] * 1.6 : 530) * Math.max(1, cv.clientHeight / cv.clientWidth);
+      theta = item ? -0.33 : -0.43;
+      phi = item ? 0.38 : 0.37;
+      btn.disabled = !item;
+      solo = false;
+      btn.textContent = 'この棟のみ';
+      render();
+    }
+    sel.onchange = focusBuilding;
+    btn.onclick = () => {
+      if(bare)terrainMode(false);
+      solo = !solo;
+      btn.textContent = solo ? '周囲も表示' : 'この棟のみ';
+      render();
+    };
+    function terrainMode(value){
+      bare=value;solo=false;btn.textContent='この棟のみ'
+      document.querySelector('#bare').classList.toggle('active',bare)
+      document.querySelector('#bare').textContent=bare?'建物を表示':'地形のみ'
+    }
+    document.querySelector('#bare').onclick=()=>{terrainMode(!bare);render()}
+    document.querySelector('#relief').onclick=e=>{
+      colored=!colored;e.target.classList.toggle('active',colored)
+      document.querySelector('#scale').hidden=!colored;render()
+    }
+    document.querySelector('#profile').onclick=()=>{
+      sel.value='all';focusBuilding();center=[-56,-4,13];dist=282*Math.max(1,cv.clientHeight/cv.clientWidth);theta=-.51;phi=.24;render()
+    }
+    document.querySelector('#topview').onclick = () => {
+      phi = 1.5707;
+      theta = 0;
+      render();
+    };
+    document.querySelector('#entrance').onclick = () => {
+      sel.value = 'Bldg_14';
+      focusBuilding();
+      center = [-4, 2.84, 7];
+      dist = 20;
+      phi = -0.21;
+      theta = -0.08;
+      render();
+    };
+    document.querySelector('#reset').onclick = () => {
+      if(colored)document.querySelector('#relief').click();
+      sel.value = 'all';
+      focusBuilding();
+    };
+    let x, y;
+    cv.onpointerdown = (e) => {
+      cv.setPointerCapture(e.pointerId);
+      x = e.clientX;
+      y = e.clientY;
+    };
+    cv.onpointermove = (e) => {
+      if (!cv.hasPointerCapture(e.pointerId)) return;
+      let dx = e.clientX - x,
+        dy = e.clientY - y;
+      x = e.clientX;
+      y = e.clientY;
+      if (e.shiftKey) {
+        center[0] -= (dx * Math.cos(theta) + dy * Math.sin(theta)) * dist * 0.001;
+        center[2] += (dx * Math.sin(theta) - dy * Math.cos(theta)) * dist * 0.001;
+      } else {
+        theta -= dx * 0.006;
+        phi = Math.min(1.57, Math.max(-1.35, phi + dy * 0.006));
+      }
+      render();
+    };
+    cv.onwheel = (e) => {
+      e.preventDefault();
+      dist = Math.max(6, Math.min(2700, dist * Math.exp(0.001 * e.deltaY)));
+      render();
+    };
+    document.querySelector('#bridge').onclick=e=>{
+      if(highlight){highlight=false;e.target.classList.remove('active');render();return}
+      sel.value='all';focusBuilding();highlight=true;e.target.classList.add('active');
+      center=[49,7,-26];dist=199*Math.max(1,cv.clientHeight/cv.clientWidth);theta=.08;phi=1.17;render()
+    }
+    function inspectBuilding(id,target,r,a,b){
+      sel.value='Bldg_'+id;focusBuilding();zoom=r<30?(id==="11"?2.15:1.68):2.6;center=target;dist=r;theta=a;phi=b;render()
+    }
+    document.querySelector('#hall').onclick=()=>inspectBuilding('11',[-128.7,3.35,-16],11,1.88,-.16)
+    document.querySelector('#tower').onclick=()=>inspectBuilding('14',[0,12,0],112,-.23,.56)
+    for(const [name,args] of Object.entries({west:['14',[-10,4.4,8],15,.91,-.326],east:['14',[10,6.6,6],18,-.99,-.385],yil:['YIL',[157.4,3.5,-53],14,1.11,-.122]})){
+      document.getElementById(name).onclick=()=>inspectBuilding(...args)
+    }
+    if(location.search.includes('clean'))document.body.classList.add('clean');
+    window.addEventListener('keydown',e=>{if(e.key==='h')document.body.classList.toggle('clean')});
+    window.onresize = render;
+    focusBuilding();
+    if(['#west','#east','#yil'].includes(location.hash))document.querySelector(location.hash).click()
+    if(location.hash==='#hall')document.querySelector('#hall').click()
+    if(location.hash==='#tower')document.querySelector('#tower').click()
+    if(location.hash==='#roof'){document.querySelector('#tower').click();document.querySelector('#topview').click()}
+    if(location.hash==='#bridge')document.querySelector('#bridge').click()
+    if(location.hash==='#plan')document.querySelector('#topview').click()
+    if(location.hash==='#terrain'){document.querySelector('#relief').click();document.querySelector('#bare').click()}
+    if(location.hash==='#slope')document.querySelector('#profile').click()
+    if(location.hash==='#stairs')document.querySelector('#entrance').click()
+  </script>
+</html>

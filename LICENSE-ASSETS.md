@@ -22,3 +22,5 @@
 > [3D都市モデル（Project PLATEAU）横浜市（2024年度）](https://www.geospatial.jp/ckan/dataset/plateau-14100-yokohama-shi-2024)（著作権者：横浜市）の港北区建築物LOD1をOpenYagamiが加工。
 
 GLBやJSONだけを渡す場合も、同梱文書などで出典が伝わるようにしてください。コードとビューアのプログラム部分には [MIT License](LICENSE) が適用されます。
+
+地形版のクレジットには「国土地理院の標高タイル（DEM5A）、標準地図・全国最新写真を加工」を追記してください。元の標高タイル data/dem5a.txt については[国土地理院の利用条件](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)を参照してください。
