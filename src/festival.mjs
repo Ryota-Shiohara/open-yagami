@@ -1,16 +1,13 @@
 import * as T from 'three';
-import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { exportModel, credits } from './export.mjs';
 import fs from 'node:fs';
 const O = 'dist/festival/';
 const survey = JSON.parse(fs.readFileSync('data/survey.json'));
 const scene = new T.Scene(),
-  pi = Math.PI,
-  source =
-    '国土交通省 Project PLATEAU 横浜市 2024年度 港北区LOD1を加工。慶應義塾 矢上キャンパスマップ参照。外装・地形等は概略。';
+  pi = Math.PI;
 scene.name = 'Yagami Campus';
 scene.userData = {
-  source,
-  url: 'https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/14109-bldg-lod1-latest/tileset.json',
+  ...credits,
   units: 'm',
   axis: '+Y up, +Z toward Hiyoshi approach, north approx (-0.375,0,-0.927)',
 };
@@ -675,5 +672,5 @@ globalThis.FileReader = class {
     this.onloadend();
   }
 };
-const result = await new GLTFExporter().parseAsync(scene, { binary: true });
+const result = await exportModel(scene);
 fs.writeFileSync(O + 'Yagami.glb', Buffer.from(result));

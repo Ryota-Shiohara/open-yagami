@@ -2,13 +2,15 @@
 
 ## 建物の配置と高さ
 
-国土交通省 Project PLATEAU「3D都市モデル 横浜市（2024年度）」の港北区 建築物LOD1を加工しています。
+OpenYagami © 2026 Ryota Shiohara は、[3D都市モデル（Project PLATEAU）横浜市（2024年度）](https://www.geospatial.jp/ckan/dataset/plateau-14100-yokohama-shi-2024) の港北区建築物LOD1を加工しています。原典の著作権者は横浜市、配布元は国土交通省です。
+
+G空間情報センターの[当該年度の個別利用条件](https://www.geospatial.jp/ckan/api/3/action/package_show?id=plateau-14100-yokohama-shi-2024)では、PLATEAUのサイトポリシーに従い、複製、公衆送信、翻案、商用利用が認められています。OpenYagami は原典を [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で利用しています。モデルを共有する場合の[表示例](LICENSE-ASSETS.md#クレジット例)を用意しています。
 
 - [PLATEAU 3D Tiles 公開配信](https://docs.plateauview.mlit.go.jp/datasets/3d-tiles/)
 - [使用した港北区のタイル索引](https://assets.cms.plateau.reearth.io/assets/1d/b1355d-4206-42f2-b75a-4b3831af1ac6/14100_yokohama-shi_city_2024_citygml_2_op_bldg_3dtiles_14109_kohoku-ku_lod1/tileset.json)
 - [PLATEAU サイトポリシー](https://www.mlit.go.jp/plateau/site-policy/)
 
-タイル内の建物を選び、キャンパスのローカル座標系に変換し、外接範囲と高さを抽出しました。`data/survey.json` の各項目は建物ID（gml）、高さ（height）、範囲（bounds、X最小・X最大・Z最小・Z最大の順）を持ちます。元タイルは同梱していません。GLB内のメタデータにある latest のURLは更新されるため、制作時の版の確認には上記のタイル索引を参照してください。
+タイル内の建物を選び、キャンパスのローカル座標系に変換し、外接範囲と高さを抽出しました。`data/survey.json` の各項目は建物ID（gml）、高さ（height）、範囲（bounds、X最小・X最大・Z最小・Z最大の順）を持ちます。元タイルは同梱していません。GLBのメタデータには2024年度のデータセットへのリンクを収録しています。
 
 ## 形状と外観
 

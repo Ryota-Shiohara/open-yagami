@@ -38,6 +38,10 @@
       bottom: 3vh;
       font-size: 12px;
     }
+    footer a {
+      pointer-events: auto;
+      color: inherit;
+    }
     nav {
       pointer-events: auto;
       display: flex;
@@ -100,8 +104,10 @@
   </header>
   <footer>
     <span>ドラッグで回転　ホイールで拡大・縮小　Shift＋ドラッグで移動</span
-    ><span>概略モデル　国土交通省 PLATEAU 横浜市（2024年度）を加工</span>
+    ><span>MODEL_CREATOR · <a href="MODEL_LICENSE">CC BY 4.0</a> ·
+      <a href="MODEL_SOURCE">横浜市 PLATEAU 横浜市（2024年度）</a> 港北区LOD1を加工</span>
   </footer>
+  <!-- Viewer code only: VIEWER_LICENSE -->
   <script>
     const cv = document.querySelector('canvas'),
       gl = cv.getContext('webgl2', { antialias: true }),

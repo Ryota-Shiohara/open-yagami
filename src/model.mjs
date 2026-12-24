@@ -1,3 +1,4 @@
+import { credits } from './export.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -13,6 +14,10 @@ export async function inspect(folder, variant) {
   const manifest = JSON.parse(fs.readFileSync(folder + '/buildings.json', 'utf8'));
   assert.equal(raw.readUInt32LE(8), raw.length);
   const json = JSON.parse(raw.toString('utf8', 20, 20 + raw.readUInt32LE(12)));
+  for (const [key, value] of Object.entries(credits)) {
+    assert.equal(json.scenes[json.scene].extras[key], value);
+    assert(json.asset.copyright.includes(value), key);
+  }
   assert.equal(json.buffers.length, 1);
   assert(!json.buffers[0].uri);
   assert.equal(json.images?.length ?? 0, variant === 'standard' ? 15 : 0);
