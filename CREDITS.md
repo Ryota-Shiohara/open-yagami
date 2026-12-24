@@ -1,0 +1,27 @@
+# 出典と加工内容
+
+## 建物の配置と高さ
+
+国土交通省 Project PLATEAU「3D都市モデル 横浜市（2024年度）」の港北区 建築物LOD1を加工しています。
+
+- [PLATEAU 3D Tiles 公開配信](https://docs.plateauview.mlit.go.jp/datasets/3d-tiles/)
+- [使用した港北区のタイル索引](https://assets.cms.plateau.reearth.io/assets/1d/b1355d-4206-42f2-b75a-4b3831af1ac6/14100_yokohama-shi_city_2024_citygml_2_op_bldg_3dtiles_14109_kohoku-ku_lod1/tileset.json)
+- [PLATEAU サイトポリシー](https://www.mlit.go.jp/plateau/site-policy/)
+
+タイル内の建物を選び、キャンパスのローカル座標系に変換し、外接範囲と高さを抽出しました。`data/survey.json` の各項目は建物ID（gml）、高さ（height）、範囲（bounds、X最小・X最大・Z最小・Z最大の順）を持ちます。元タイルは同梱していません。GLB内のメタデータにある latest のURLは更新されるため、制作時の版の確認には上記のタイル索引を参照してください。
+
+## 形状と外観
+
+- [慶應義塾大学 矢上キャンパス構内図](https://www.keio.ac.jp/ja/about/campus/yagami/map/) を棟の識別と配置の参考にしました。
+- [慶應義塾の資料に掲載された創想館の写真（7ページ）](https://www.keio.ac.jp/files/e94ef775dff13d69437ed137e61088e9cb614a5255fce3e0a7a4a42cf5be8873#page=7) と提供写真を外観の参考にしました。構内図や写真の原本は同梱していません。通常版の画像テクスチャはプログラムで生成しています。
+
+23〜26棟は一続きの形状から区分を推定し、16B棟などは構内図を参考に位置や外形を調整しました。階段の段数、柱間隔、窓、植栽、高低差、周辺道路との接続には映像用の近似があります。矢上坂は構図に合わせて配置しています。
+
+OpenYagami は慶應義塾大学の公式プロジェクトではありません。名称は対象キャンパスの識別に用いています。
+
+## 開発に使うライブラリ
+
+- [Three.js](https://github.com/mrdoob/three) で形状の構築、glTFの書き出しと読み込みを行います。
+- [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas) でテクスチャを生成・検査します。
+
+各ライブラリの利用条件はそれぞれの配布元を参照してください。

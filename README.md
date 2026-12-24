@@ -1,0 +1,56 @@
+# OpenYagami
+
+慶應義塾大学 矢上キャンパスの非公式3Dモデルです。創想館を中心に、19棟の建物、広場、運動場、植栽を収録しています。各棟を個別に選択できるので、キャンパス全体の俯瞰から一棟だけの表示まで切り替えられます。
+
+*An unofficial 3D model of Keio University's Yagami Campus in Yokohama, Japan. Includes 19 individually selectable buildings and procedural model generators.*
+
+![矢上キャンパスの全景](previews/campus.jpg)
+
+## モデルを選ぶ
+
+| GLB | 容量 | 特徴 | 棟別データ |
+| --- | ---: | --- | --- |
+| [Standard 通常版](models/standard/Yagami.glb) | 32.8 MB | 外壁・窓・樹木などのテクスチャを内蔵。タイル仕上げの大階段と矢上坂を収録 | [JSON](models/standard/buildings.json) |
+| [Lite 軽量版](models/lite/Yagami.glb) | 7.4 MB | 建物や植栽を簡略化。全景の表示向け | [JSON](models/lite/buildings.json) |
+| [Festival 装飾版](models/festival/Yagami.glb) | 14.7 MB | 祭りをイメージした彩色階段と電飾。画像テクスチャなし | [JSON](models/festival/buildings.json) |
+
+GLBは単体で開けます。Blenderでは「ファイル → インポート → glTF 2.0」、Three.jsでは `GLTFLoader` を使用します。3版とも同じファイル名なので、保存時は版ごとにフォルダを分けてください。
+
+| 創想館の大階段 | 電飾のある夜景 |
+| --- | --- |
+| ![階段から見上げた創想館](previews/stairs.jpg) | ![夜間の照明演出](previews/lights.jpg) |
+
+作例には映像用の照明効果を加えています。装飾や夜景は創作で、現地の催事や点灯状況を示すものではありません。
+
+## モデルを再生成する
+
+Node.js 24 と npm を使い、リポジトリのルートで実行します。
+
+```sh
+npm ci
+npm run build
+```
+
+生成したGLBと棟別JSONは `dist/standard/`、`dist/lite/`、`dist/festival/` に保存されます。
+
+## モデルの構造
+
+1単位は1 m。Y軸が上、原点は創想館付近、+Z方向が日吉側です。北はおよそ `(-0.375, 0, -0.927)` です。
+
+- 建物は `Bldg_14`（創想館）のように棟番号で検索できます。07棟は `Bldg_07` です。
+- `buildings.json` の `x` と `z` は各グループの基準点です。`sourceId` は原典の建物ID、`height` は原典に基づく高さです。複数棟が同じ原典IDを参照する場合があります。
+- 通常版と装飾版の `Approach` は矢上坂、`Illumination` は電飾です。装飾版の `StairArt` は階段の彩色部分です。
+
+## 開発と検証
+
+`data/survey.json` に3版共通の建物範囲と高さを収録しています。`src/standard.mjs`、`src/lite.mjs`、`src/festival.mjs` が各版の形状を組み立て、`src/materials.mjs` が通常版のテクスチャを描画します。
+
+- `npm test` で同梱の3版を読み込み、棟数、基準点、テクスチャなどを検査します。
+- `npm run build` で3版を再生成・検査し、GLBと棟別JSONを `dist/<版名>/` に出力します。元の都市モデルの再取得は不要です。
+- `models/` は配布用です。変更を反映する際は生成結果を確認し、該当版のGLBとJSONを一緒に更新してください。
+
+## 出典と利用条件
+
+国土交通省 Project PLATEAU「3D都市モデル 横浜市（2024年度）」港北区の建築物LOD1を加工しました。外装や地形には推定を含み、建物内部は収録していません。測量や避難経路の判断には使用できません。
+
+**独自制作部分のライセンスは未設定です。** コード・モデル・作例の再利用条件は未決定です。第三者のデータには各提供元の条件が適用されます。[出典と加工内容](CREDITS.md)もご覧ください。

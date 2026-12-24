@@ -1,0 +1,16 @@
+{
+  "name": "open-yagami",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node src/build.mjs",
+    "test": "node src/check.mjs"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "three": "0.188.0"
+  }
+}
