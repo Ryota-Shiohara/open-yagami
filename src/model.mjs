@@ -23,6 +23,7 @@ export async function inspect(folder, variant) {
   );
   const items = scene.children
     .filter((g) => g.name.startsWith('Bldg_'))
+    .sort((a, b) => a.name.localeCompare(b.name))
     .map((g) => {
       const bounds = new Box3().setFromObject(g);
       const size = bounds.getSize(new Vector3()).length();
@@ -31,13 +32,14 @@ export async function inspect(folder, variant) {
       assert.equal(entry.label, g.userData.label);
       assert.deepEqual(g.position.toArray(), [entry.x, 0, entry.z]);
       assert.equal(entry.sourceId, g.userData.sourceId);
-      return g.name;
+      return [g.name, g.userData.label, bounds.getCenter(new Vector3()).toArray(), size];
     });
   assert.equal(manifest.length, 19);
-  assert.equal(new Set(items).size, 19);
+  assert.equal(new Set(items.map(([name]) => name)).size, 19);
   assert.equal(Boolean(scene.getObjectByName('StairArt')), variant === 'festival');
   scene.traverse((m) => {
     if (m.isMesh && variant === 'standard') assert(m.material.map?.image?.width > 0);
   });
   console.log(variant, items.length, 'buildings', raw.length, 'bytes');
+  return { raw, items };
 }

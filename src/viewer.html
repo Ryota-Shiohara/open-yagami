@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
+    OpenYagami · 矢上キャンパス
+  </title>
+  <style>
+    body {
+      margin: 0;
+      color: #17334d;
+      background: #dee9ec;
+      font:
+        14px 'Yu Gothic',
+        sans-serif;
+    }
+    canvas {
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    header,
+    footer {
+      position: fixed;
+      left: 4vw;
+      right: 4vw;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    header {
+      top: 4vh;
+    }
+    footer {
+      bottom: 3vh;
+      font-size: 12px;
+    }
+    nav {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 34px);
+    }
+    small {
+      letter-spacing: 0.2em;
+      color: #13757a;
+      font-weight: bold;
+    }
+    select,
+    button {
+      border: 1px solid #9eb1bc;
+      border-radius: 7px;
+      background: white;
+      font: inherit;
+      color: inherit;
+      padding: 9px;
+      cursor: pointer;
+      max-width: 84vw;
+    }
+    body.night {
+      background: #071525;
+      color: #e9f2ff;
+    }
+    body.night small {
+      color: #87dbd8;
+    }
+    body.night nav > * {
+      background: #132a42;
+    }
+    footer span,
+    h1 {
+      background: color-mix(in srgb, Canvas 0%, transparent);
+      text-shadow: 0 0 5px #d7e0e7;
+    }
+    body.night footer span,
+    body.night h1 {
+      text-shadow: 0 0 5px #000;
+    }
+  </style>
+  <canvas></canvas>
+  <header>
+    <div>
+      <small>OpenYagami　/　VARIANT · 非公式</small>
+      <h1>矢上キャンパス</h1>
+    </div>
+    <nav>
+      <select aria-label="表示する建物">
+        <option value="all">全体を表示</option></select
+      ><button id="single" disabled>この棟のみ</button><button id="topview">真上から</button
+      ><button id="light">夜景</button><button id="entrance">大階段</button
+      ><button id="art">装飾を隠す</button><button id="reset">初期位置</button>
+    </nav>
+  </header>
+  <footer>
+    <span>ドラッグで回転　ホイールで拡大・縮小　Shift＋ドラッグで移動</span
+    ><span>概略モデル　国土交通省 PLATEAU 横浜市（2024年度）を加工</span>
+  </footer>
+  <script>
+    const cv = document.querySelector('canvas'),
+      gl = cv.getContext('webgl2', { antialias: true }),
+      sel = document.querySelector('select'),
+      items = BUILDING_DATA;
+    if (!gl) {
+      document.querySelector('h1').textContent = 'WebGL 2対応ブラウザで開いてください';
+      throw Error('WebGL2');
+    }
+    const file = Uint8Array.from(atob('ASSET_DATA'), (s) => s.charCodeAt(0)),
+      len = new DataView(file.buffer).getUint32(12, true),
+      g = JSON.parse(new TextDecoder().decode(file.slice(20, 20 + len))),
+      start = len + 28;
+    const program = gl.createProgram();
+    function shader(t, src) {
+      let s = gl.createShader(t);
+      gl.shaderSource(s, '#version 300 es\n' + src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+      gl.attachShader(program, s);
+    }
+    shader(
+      gl.VERTEX_SHADER,
+      `layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec2 texcoord;out vec2 UV;
+uniform vec3 eye,side,up,dir,offset;uniform float aspect;out vec3 N;
+void main(){vec3 v=p+offset-eye;float d=dot(dir,v);gl_Position=vec4(dot(side,v)*2.6/aspect,dot(up,v)*2.6,d*1.0001-.45,d);N=n;UV=texcoord;}`,
+    );
+    shader(
+      gl.FRAGMENT_SHADER,
+      `precision highp float;in vec3 N;in vec2 UV;uniform sampler2D surface;uniform vec3 col;uniform float dark,emit;
+out vec4 frag;void main(){vec3 n=normalize(N);float l=max(0.,dot(n,normalize(vec3(-.8,1.,.6))));
+vec3 v=pow(col,vec3(.45455))*(vec3(.54,.63,.78)+l*vec3(.56,.47,.38));
+frag=vec4(mix(v,v*vec3(.23,.32,.51)+vec3(.98,.78,.54)*emit,dark)*texture(surface,UV).rgb,1.);}`,
+    );
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    gl.enable(gl.DEPTH_TEST);
+    const loc = Object.fromEntries(
+      'eye side up dir offset aspect col dark emit'
+        .split(' ')
+        .map((k) => [k, gl.getUniformLocation(program, k)]),
+    );
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, file.subarray(start), gl.STATIC_DRAW);
+    const idx = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, file.subarray(start), gl.STATIC_DRAW);
+    const offset = (a) => (g.bufferViews[a.bufferView].byteOffset || 0) + (a.byteOffset || 0);
+    const white = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, white);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA,
+      1,
+      1,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      new Uint8Array([255, 255, 255, 255]),
+    );
+    const textures = (g.images ?? []).map((image) => {
+      const b = g.bufferViews[image.bufferView],
+        texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        1,
+        1,
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        new Uint8Array([255, 255, 255, 255]),
+      );
+      createImageBitmap(
+        new Blob([file.subarray(start + b.byteOffset, start + b.byteOffset + b.byteLength)], {
+          type: 'image/png',
+        }),
+      ).then((bitmap) => {
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        bitmap.close();
+        render();
+      });
+      return texture;
+    });
+    const meshes = [];
+    for (let root of g.scenes[0].nodes) {
+      const group = g.nodes[root];
+      for (let child of group.children) {
+        const p = g.meshes[g.nodes[child].mesh].primitives[0],
+          m = g.materials[p.material],
+          vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx);
+        ['POSITION', 'NORMAL', 'TEXCOORD_0'].forEach((k, j) => {
+          let a = g.accessors[p.attributes[k]];
+          if (!a) return;
+          gl.enableVertexAttribArray(j);
+          gl.vertexAttribPointer(
+            j,
+            j === 2 ? 2 : 3,
+            a.componentType,
+            false,
+            g.bufferViews[a.bufferView].byteStride || 0,
+            offset(a),
+          );
+        });
+        meshes.push({
+          vao,
+          texture: textures[m.pbrMetallicRoughness.baseColorTexture?.index] ?? white,
+          id: group.name,
+          center: group.matrix?.slice(12, 15) || [0, 0, 0],
+          color: m.pbrMetallicRoughness.baseColorFactor.slice(0, 3),
+          glow: ['lit', 'lamp', 'hall'].includes(m.name),
+          a: g.accessors[p.indices],
+        });
+      }
+    }
+    if (!meshes.some((m) => m.id === 'Approach')) document.querySelector('#entrance').hidden = true;
+    if (!meshes.some((m) => ['StairArt', 'Illumination'].includes(m.id)))
+      document.querySelector('#art').hidden = true;
+    let decor = true;
+    let theta,
+      phi,
+      dist,
+      center,
+      night = false,
+      solo = false;
+    const btn = document.querySelector('#single');
+    for (let [id, label] of items) sel.add(new Option(label, id));
+    function render() {
+      const ratio = Math.min(2, devicePixelRatio),
+        w = Math.round(cv.clientWidth * ratio),
+        h = Math.round(cv.clientHeight * ratio);
+      if (cv.width !== w || cv.height !== h) {
+        cv.width = w;
+        cv.height = h;
+      }
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(...(night ? [0.03, 0.078, 0.14, 1] : [0.855, 0.9, 0.926, 1]));
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      let a = Math.cos(theta),
+        b = Math.sin(theta),
+        u = Math.cos(phi),
+        v = Math.sin(phi),
+        dir = [-b * u, -v, -a * u];
+      gl.uniform3fv(loc.side, [a, 0, -b]);
+      gl.uniform3fv(loc.dir, dir);
+      gl.uniform3fv(loc.up, [-b * v, u, -a * v]);
+      gl.uniform3fv(
+        loc.eye,
+        center.map((n, i) => n - dist * dir[i]),
+      );
+      gl.uniform1f(loc.aspect, w / h);
+      gl.uniform1f(loc.dark, +night);
+      for (let m of meshes) {
+        if (!decor && ['StairArt', 'Illumination'].includes(m.id)) continue;
+        if (solo && m.id !== sel.value) continue;
+        gl.bindTexture(gl.TEXTURE_2D, m.texture);
+        gl.bindVertexArray(m.vao);
+        gl.uniform3fv(loc.col, m.color);
+        gl.uniform1f(loc.emit, +m.glow);
+        gl.uniform3fv(loc.offset, m.center);
+        gl.drawElements(gl.TRIANGLES, m.a.count, m.a.componentType, offset(m.a));
+      }
+    }
+    function focusBuilding() {
+      const item = items.find((i) => i[0] === sel.value);
+      center = item ? [...item[2]] : [34, 5, 0];
+      dist = (item ? item[3] * 1.6 : 690) * Math.max(1, cv.clientHeight / cv.clientWidth);
+      theta = item ? -0.33 : 0.48;
+      phi = item ? 0.38 : 0.61;
+      btn.disabled = !item;
+      solo = false;
+      btn.textContent = 'この棟のみ';
+      render();
+    }
+    sel.onchange = focusBuilding;
+    btn.onclick = () => {
+      solo = !solo;
+      btn.textContent = solo ? '周囲も表示' : 'この棟のみ';
+      render();
+    };
+    document.querySelector('#light').onclick = (e) => {
+      night = !night;
+      document.body.classList.toggle('night', night);
+      e.target.textContent = night ? '昼景' : '夜景';
+      render();
+    };
+    document.querySelector('#topview').onclick = () => {
+      phi = 1.5707;
+      theta = 0;
+      render();
+    };
+    document.querySelector('#entrance').onclick = () => {
+      sel.value = 'Bldg_14';
+      focusBuilding();
+      center = [-4, 6, 7];
+      dist = 23;
+      phi = -0.23;
+      theta = -0.08;
+      render();
+    };
+    document.querySelector('#art').onclick = (e) => {
+      decor = !decor;
+      e.target.textContent = decor ? '装飾を隠す' : '装飾を表示';
+      render();
+    };
+    document.querySelector('#reset').onclick = () => {
+      sel.value = 'all';
+      focusBuilding();
+    };
+    let x, y;
+    cv.onpointerdown = (e) => {
+      cv.setPointerCapture(e.pointerId);
+      x = e.clientX;
+      y = e.clientY;
+    };
+    cv.onpointermove = (e) => {
+      if (!cv.hasPointerCapture(e.pointerId)) return;
+      let dx = e.clientX - x,
+        dy = e.clientY - y;
+      x = e.clientX;
+      y = e.clientY;
+      if (e.shiftKey) {
+        center[0] -= (dx * Math.cos(theta) + dy * Math.sin(theta)) * dist * 0.001;
+        center[2] += (dx * Math.sin(theta) - dy * Math.cos(theta)) * dist * 0.001;
+      } else {
+        theta -= dx * 0.006;
+        phi = Math.min(1.57, Math.max(-1.35, phi + dy * 0.006));
+      }
+      render();
+    };
+    cv.onwheel = (e) => {
+      e.preventDefault();
+      dist = Math.max(6, Math.min(2700, dist * Math.exp(0.001 * e.deltaY)));
+      render();
+    };
+    window.onresize = render;
+    focusBuilding();
+  </script>
+</html>

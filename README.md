@@ -2,7 +2,7 @@
 
 慶應義塾大学 矢上キャンパスの非公式3Dモデルです。創想館を中心に、19棟の建物、広場、運動場、植栽を収録しています。各棟を個別に選択できるので、キャンパス全体の俯瞰から一棟だけの表示まで切り替えられます。
 
-*An unofficial 3D model of Keio University's Yagami Campus in Yokohama, Japan. Includes 19 individually selectable buildings and procedural model generators.*
+*An unofficial 3D model of Keio University's Yagami Campus in Yokohama, Japan. Includes 19 individually selectable buildings, an offline viewer and procedural model generators.*
 
 ![矢上キャンパスの全景](previews/campus.jpg)
 
@@ -21,6 +21,21 @@ GLBは単体で開けます。Blenderでは「ファイル → インポート �
 | ![階段から見上げた創想館](previews/stairs.jpg) | ![夜間の照明演出](previews/lights.jpg) |
 
 作例には映像用の照明効果を加えています。装飾や夜景は創作で、現地の催事や点灯状況を示すものではありません。
+
+## オフラインで見る
+
+Node.js 24 と npm を使い、リポジトリのルートで次のコマンドを実行します。
+
+```sh
+npm ci
+npm run viewer
+```
+
+`models/` の配布用GLBから、モデルを内蔵したHTMLを生成します。通常版は `dist/viewer/standard.html`、軽量版は `lite.html`、装飾版は `festival.html` です。生成後は各HTMLを単独で WebGL 2 対応ブラウザで開けます。サーバーやインターネット接続は不要です。
+
+- ドラッグで回転、Shift＋ドラッグで移動、ホイールでズームします。
+- 建物を選ぶとその棟に近づきます。「この棟のみ」で周囲を非表示にできます。
+- 通常版と装飾版では「大階段」で地上視点に移動し、装飾の表示も切り替えられます。
 
 ## モデルを再生成する
 
