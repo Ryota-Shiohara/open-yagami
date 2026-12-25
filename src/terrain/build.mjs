@@ -347,11 +347,13 @@ const names = {
   27: '体育館',
   36: '産学官連携棟',
 };
+import { coOp } from './co-op.mjs';
 for (let [id, src, f, k] of list) {
   const b = survey[src],
     { x, z, width: w, depth: d, angleXZ } = buildings.find((m) => m.id === id);
   begin(id, id + '棟 ' + (names[id] || '教育研究棟'), x, z, src);
-  if (id === '11') {
+  if (id === '16A') coOp({ box, roof, glass, rod, add }, x, z, w, d, b.height, base[id]);
+  else if (id === '11') {
     const m = buildings.find((b) => b.id === id);
     Object.assign(group.userData, { levels: m.levels, entrance: m.entrance });
     lectureHall({ box, roof, glass, cy }, m);
