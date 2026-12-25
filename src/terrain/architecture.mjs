@@ -229,8 +229,15 @@ export function lectureHall({ box, roof, glass, cy }, m) {
   // The inner road meets the third slab counting up from the valley.
   for (let f = 0; f < 4; f++) {
     const y = f * step;
-    box('stone', x - (f === 3 ? 2 : 0), y - 0.1, z, w - (f === 3 ? 4 : 0), 0.2, d);
-    box('stone', x - 2, y + step / 2, z, w - 4, step, d);
+    // Keep the two basement storeys solid. Above the road, cut back the first
+    // four bays to make room for the double-height lobby and its gallery.
+    const bays = d / 3;
+    if (f < 3) box('stone', x, y - 0.1, z, w, 0.2, d);
+    if (f < 2) box('stone', x - 2, y + step / 2, z, w - 4, step, d);
+    else {
+      box('stone', x - 2, y + step / 2, z + bays / 2, w - 4, step, d - bays);
+      box('stone', x - 7, y + step / 2, z - d / 2 + bays / 2, w - 14, step, bays);
+    }
     for (const side of [-1, 1]) {
       for (let j = 0; j < 6; j++) {
         const u = x - w / 2 + ((j + 0.5) * w) / 6;
@@ -249,16 +256,12 @@ export function lectureHall({ box, roof, glass, cy }, m) {
   }
   roof(x, z, w, d, h);
 
-  const wall = (key, dx, dy, dz, a, b, c) => box(key, face + dx, F + dy, entry + dz, a, b, c);
+  const wall = (key, dx, dy, dz, ...size) => box(key, face + dx, F + dy, entry + dz, ...size);
   const H = h - F;
   wall('paving', 0.02, -0.089, 0, 8, 0.18, 12.44);
   wall('stucco', -1.99, H / 2, -4.6, 4, H, 3.2);
   wall('stucco', -1.99, H / 2, 4.1, 4, H, 2.2);
-  wall('slate', -3.95, H / 2, 0, 0.12, H, 6);
-  for (let z of [-1.3, 1.3]) wall('ink', -3, 0.21, z, 0.33, 0.42, 0.1);
-  wall('wood', -3, 0.47, 0, 0.52, 0.12, 3);
-  wall('ink', -3.84, 1.64, -1.3, 0.16, 1, 1.6);
-  wall('mirror', -3.74, 1.64, -1.3, 0.05, 0.85, 1.45);
+  foyer(wall, step);
   const { recess } = m.entrance;
   const portal = (key, dx, ...args) => wall(key, dx - recess, ...args);
   wall('silver',-recess+.32,.004,0,.46,.005,4.64);
@@ -286,4 +289,64 @@ export function lectureHall({ box, roof, glass, cy }, m) {
   for (let i = 0; i <= 8; i++) wall('sash', 0.03, (H * i) / 8, 5.79, 0.12, 0.07, 1.2);
   for (let z of [5.2, 6.37]) wall('sash', 0.03, H / 2, z, 0.12, H, 0.065);
   for (let i = 0; i < 10; i++) wall('wood', -0.51, 0.1 + i * 0.18, 5.29 + i * 0.11, 0.94, 0.07, 0.12);
+}
+
+// 11-31 / 11-41 share the lobby. The void follows the IPSJ 2016 venue guide
+// https://www.ipsj.or.jp/event/taikai/78/9faeag0000002tqp-att/a1452647555403.pdf#page=1
+// Depths, stair flights, furniture and lighting are illustrative, in metres
+// relative to the road-level entrance. Leave a clear line through the doors.
+function foyer(wall, step) {
+  wall('porcelain', -9, 0, 0.05, 10.04, 0.04, 12.4);
+  wall('white', -9, 2 * step - 0.14, 0.05, 10, 0.08, 12.4);
+  wall('stone', -11.75, step - 0.15, 0.05, 4.5, 0.3, 12.4);
+  wall('timber', -9.48, step - 0.16, -1.58, 0.09, 0.36, 9.14);
+  wall('pane', -9.55, step + 0.51, -1.58, 0.045, 1.02, 9.14);
+  wall('metal', -9.55, step + 1.04, -1.58, 0.09, 0.07, 9.14);
+  for (let i = 0; i <= 8; i++)
+    wall('silver', -9.53, step + 0.52, 2.98 - i * 1.14, 0.07, 1.05, 0.05);
+
+  // Half landing and return flight on the lecture-room side.
+  wall('stone', -4.85, step / 2 - 0.09, 4.65, 1.7, 0.18, 3.1);
+  for (let i = 0; i < 12; i++) {
+    const x = -9.5 + ((i + 0.5) * 3.8) / 12;
+    const rise = step / 24;
+    wall('stone', x, (i + 0.5) * rise, 5.42, 3.8 / 12, rise, 1.53);
+    wall('stone', x, step - (i + 0.5) * rise, 3.87, 3.8 / 12, rise, 1.53);
+    wall('wood', x, step - i * rise, 3.87, 3.8 / 12, 0.03, 1.53);
+  }
+  for (const sign of [-1, 1]) {
+    const turn = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), sign * Math.atan2(step / 2, 3.8));
+    const y = step * (0.5 - sign * 0.25);
+    const length = Math.hypot(3.8, step / 2);
+    const z = sign > 0 ? 4.7 : 3.13;
+    wall('stone', -7.6, y - 0.13, z + 0.72, length, 0.2, 1.53, turn);
+    wall('metal', -7.6, y + 1, z, length, 0.07, 0.08, turn);
+    wall('pane', -7.6, y + 0.46, z, length, 0.93, 0.04, turn);
+  }
+  wall('pane', -4.85, step / 2 + 0.5, 3.13, 1.7, 1, 0.04);
+  wall('metal', -4.85, step / 2 + 1, 3.13, 1.7, 0.07, 0.08);
+  for (const floor of [0, step]) {
+    wall('slate', -13.9, floor + 1.24, 0.7, 0.24, 2.48, 1.98);
+    for (const side of [-1, 1])
+      wall('silver', -13.76, floor + 1.15, 0.7 + side * 0.43, 0.07, 2.3, 0.84);
+    wall('lantern', -13.76, floor + 2.68, 0.7, 0.08, 0.14, 0.38);
+    wall('wood', -11.45, floor + 1.17, 6.28, 2.18, 2.34, 0.14);
+    for (const x of [-12, -10.9]) wall('mirror', x, floor + 1.55, 6.19, 0.57, 0.88, 0.06);
+    for (const z of [-3.5, 0, 3.5])
+      wall('lamp', -11.7, floor + step - 0.32, z, 2.65, 0.055, 0.29);
+  }
+  // Notice board, waiting bench and suspended lights in the open bay.
+  wall('navy', -8.2, 1.72, -6.01, 6.28, 1.53, 0.16);
+  for (let i = 0; i < 8; i++) {
+    const x = -10.8 + i * 0.74;
+    wall(i % 3 ? 'white' : 'aqua', x, 1.8, -5.91, 0.56, 0.84, 0.05);
+    wall(i % 2 ? 'glass' : 'timber', x, 2.06, -5.88, 0.46, 0.09, 0.02);
+    wall('silver', x, 1.78, -5.88, 0.46, 0.26, 0.02);
+  }
+  wall('timber', -8.2, 0.48, -5.38, 6, 0.12, 0.62);
+  for (const x of [-10.8, -8.2, -5.6]) wall('slate', x, 0.22, -5.38, 0.14, 0.44, 0.5);
+  for (const z of [-3.5, -0.6, 2.3]) {
+    wall('metal', -7, 2 * step - 1.51, z, 0.04, 2.74, 0.04);
+    wall('lamp', -7, 2 * step - 2.93, z, 0.65, 0.14, 0.65);
+  }
 }
