@@ -184,8 +184,32 @@ export function sosokan({ box, line, add, glass, passage, cy, rod }, h) {
 
   slab('ceramic', ring, 0, 3.13);
   slab('porcelain', ring, 3.13, 0.03);
-  box('ceramic', 16, 16.58, -3, 6, 26.84, 18);
-  for (let y of [6.8, 10.8, 14.8, 18.8, 22.8, 26.8]) box('silver', 13, y, -3, 10, 0.32, 15);
+  // Keep the centre of the oval open from 1F through 6F. The gallery
+  // profile and railings are estimates, fitted inside the existing ring.
+  // https://www.keio.ac.jp/ja/about/public-relations/mita-hyoron/new-encyclopedia/201611-1/
+  box('ceramic', 17.5, 18.4, -3, 3, 23.2, 18);
+  const edge = [[14.2, -12], [13, -9], [12.4, -5], [12.4, -1], [13, 3], [14.2, 6]];
+  for (let y = 6.8; y < 26.8; y += 4) {
+    slab('silver', [...edge, [19, 6], [19, -12]], y - 0.16, 0.32);
+    for (let i = 1; i < edge.length; i++) {
+      const a = edge[i - 1], b = edge[i];
+      beam('pane', a, b, 0.06, y + 0.68, 1.04);
+      beam('metal', a, b, 0.1, y + 1.2, 0.08);
+      beam('lamp', a, b, 0.07, y - 0.16, 0.045);
+    }
+    for (const [x, z] of edge) box('metal', x, y + 0.68, z, 0.07, 1.04, 0.07);
+    for (const z of [-12, 6]) {
+      box('pane', 15.1, y + 0.68, z, 1.8, 1.04, 0.06);
+      box('metal', 15.1, y + 1.2, z, 1.8, 0.08, 0.1);
+    }
+    for (const z of [-8.2, 2.2]) {
+      box('slate', 15.93, y + 1.36, z, 0.16, 2.4, 2.92);
+      for (const offset of [-0.7, 0.7])
+        box('mirror', 15.82, y + 1.32, z + offset, 0.08, 2.19, 1.33);
+    }
+  }
+  slab('silver', ring, 26.64, 0.32);
+  mediaCentre(box);
   const inside = ([x, z], t) => [11 + (x - 11) * t, -3 + (z + 3) * t];
   for (let i = 0; i < ring.length; i++) {
     const a = inside(ring[i], 0.91),
@@ -205,12 +229,17 @@ export function sosokan({ box, line, add, glass, passage, cy, rod }, h) {
       const u = point(j),
         v = point(j + 1);
 
-      beam((i + j) % 3 === 0 ? 'frost' : 'clear', u, v, 0.055, 4.96, 3.6);
+      // Preserve the frosted rhythm above eye level. Leave the revolving
+      // door unobstructed where it crosses the faceted glass envelope.
+      const door = Math.hypot((u[0] + v[0]) / 2 - 3.68, (u[1] + v[1]) / 2 - 4.9) < 1.1;
+      if (!door) beam('clear', u, v, 0.055, 4.56, 2.8);
+      beam((i + j) % 3 === 0 ? 'frost' : 'clear', u, v, 0.055, 6.36, 0.8);
       beam('pane', u, v, 0.055, 17.68, 21.84);
       beam('frost', u, v, 0.065, 29.3, 1.4);
       for (let k = 0; k <= 13; k++) beam('slate', u, v, 0.08, 6.76 + 1.68 * k, 0.034);
       box('slate', u[0], 16.58, u[1], 0.043, 26.84, 0.043);
-      box('silver', u[0], 4.96, u[1], 0.1, 3.6, 0.1);
+      if (Math.hypot(u[0] - 3.68, u[1] - 4.9) > 1.1)
+        box('silver', u[0], 4.96, u[1], 0.1, 3.6, 0.1);
     }
   }
   slab('white', ring, 30, 0.38);
@@ -218,6 +247,51 @@ export function sosokan({ box, line, add, glass, passage, cy, rod }, h) {
   slab('roof', inset(0.96), 30.38, 0.28);
   slab('metal', inset(0.76), 30.66, 0.16);
   slab('sky', inset(0.72), 30.82, 0.12);
+}
+
+// Interpret the Sosokan 1F library guide in the visible part of the oval.
+// Journals, circulation and seats are brought closer to the glass for scale.
+// https://www.lib.keio.ac.jp/scitech/floormaps/rikomap.pdf
+function mediaCentre(box) {
+  const place = (k, x, y, z, ...size) => box(k, x, 3.16 + y, z, ...size);
+  place('stucco', 18.58, 1.75, -3, 0.23, 3.5, 17.8);
+  place('slate', 18.36, 1.43, -5.4, 0.23, 2.86, 4.44);
+  for (const z of [-7, -5.94, -4.86, -3.8]) {
+    place('mirror', 18.21, 1.29, z, 0.09, 2.48, 1);
+    place('white', 18.14, 1.24, z, 0.06, 0.09, 1);
+  }
+  for (const z of [-9.5, -5.4, -1.3, 2.8]) place('lamp', 15.4, 3.43, z, 1.73, 0.08, 0.23);
+  for (const z of [-6.9, -5.4, -3.9]) {
+    place('panel', 12.7, 0.47, z, 1.14, 0.94, 0.16);
+    place('slate', 12.7, 0.96, z, 1.25, 0.09, 0.19);
+    place('jade', 12.15, 1.02, z, 0.09, 0.03, 0.13);
+  }
+  // The entry lanes run between the journal display and the counter.
+  place('timber', 14.46, 0.51, -0.91, 1.32, 1.02, 4.69);
+  place('white', 14.46, 1.06, -0.91, 1.53, 0.09, 4.91);
+  for (const z of [-2.25, 0.39]) {
+    place('ink', 14.36, 1.44, z, 0.1, 0.44, 0.72);
+    place('metal', 14.36, 1.17, z, 0.17, 0.18, 0.15);
+  }
+  for (let i = 0; i < 15; i++) place('timber', 18.39, 1.72, -3.25 + i * 0.36, 0.16, 3.44, 0.15);
+  place('wood', 14.75, 1.06, -9.6, 0.31, 2.12, 4.46);
+  for (let row = 0; row < 3; row++) {
+    const y = 0.32 + row * 0.61;
+    place('timber', 14.44, y, -9.6, 0.51, 0.065, 4.46);
+    for (let j = 0; j < 8; j++)
+      place(['navy', 'white', 'red', 'sky'][(j + row) % 4], 14.51, y + 0.28, -11.49 + 0.54 * j, 0.09, 0.5, 0.4);
+  }
+  for (const x of [8.5, 12.5]) {
+    place('timber', x, 0.74, 5.37, 1.17, 0.09, 3.3);
+    for (const sign of [-1, 1]) {
+      place('metal', x, 0.35, 5.37 + sign * 1.38, 1, 0.7, 0.09);
+      for (const z of [4.36, 5.37, 6.38]) {
+        place('slate', x + sign * 0.94, 0.21, z, 0.12, 0.42, 0.39);
+        place('navy', x + sign * 0.94, 0.46, z, 0.49, 0.09, 0.53);
+        place('navy', x + sign * 1.15, 0.69, z, 0.07, 0.45, 0.53);
+      }
+    }
+  }
 }
 
 export function lectureHall({ box, roof, glass, cy }, m) {
