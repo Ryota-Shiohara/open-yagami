@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { bakery } from './bakery.mjs';
 
 // Extrude a plan in the local XZ plane, preserving the sloping inner edge of the west wing.
 export function sosokan({ box, line, add, glass, passage, cy, rod }, h) {
@@ -30,17 +31,23 @@ export function sosokan({ box, line, add, glass, passage, cy, rod }, h) {
   ];
   const beam = (key, a, b, width, y, height) => line(key, ...a, ...b, width, y, height);
   function wing(points, lower) {
-    slab('ceramic', lower, 0, 4.18);
-
     if (points === west) {
-      slab(
-        'ceramic',
-        [...west.slice(0, 4), [-8.1, 1.9], [-11.7, 1.9], [-11.7, 17], [-12.2, 19.6], ...west.slice(6)],
-        4.18,
-        4.64,
-      );
+      // The shop spans the old plinth / gallery split. Cut both profiles
+      // back to the same wall and keep the overhang above the glazing.
+      const gallery = [...west.slice(0, 4), [-8.1, 1.9], [-11.7, 1.9], [-11.7, 17], [-12.2, 19.6], ...west.slice(6)];
+      const recess = (plan, i) => {
+        const x = plan[i][0];
+        return [...plan.slice(0, i), [x, 2.1], [-20, 2.1], [-20, 15.6], [x, 15.6], ...plan.slice(i)];
+      };
+      slab('ceramic', lower, 0, 3.16);
+      slab('ceramic', recess(lower, 3), 3.16, 1.02);
+      slab('ceramic', recess(gallery, 6), 4.18, 1.64);
+      slab('ceramic', gallery, 5.82, 3);
       slab('ceramic', points, 8.82, h - 8.82);
-    } else slab('ceramic', points, 4.18, h - 4.18);
+    } else {
+      slab('ceramic', lower, 0, 4.18);
+      slab('ceramic', points, 4.18, h - 4.18);
+    }
     slab('roof', points, h, 0.18);
     for (let i = 0; i < points.length; i++) {
       const a = points[i],
@@ -108,11 +115,9 @@ export function sosokan({ box, line, add, glass, passage, cy, rod }, h) {
 
   passage(h);
   // Recessed west lobby and upper gallery.
+  bakery({ box, add });
   for (let j = 0; j < 9; j++) {
     let z = 2.85 + 1.5 * j;
-    box(j % 3 ? 'timber' : 'lantern', -11.43, 4.52, z, 0.1, 2.8, 1.49);
-    box('clear', -11.15, 4.52, z, 0.05, 2.8, 1.5);
-    box('ink', -11.1, 4.52, z - 0.75, 0.1, 2.8, 0.055);
     const p = -11.18;
     box('ink', p, 7.45, z, 0.25, 2.65, 1.6);
     box('pane', p + 0.17, 7.45, z, 0.06, 2.65, 1.51);
