@@ -33,3 +33,4 @@ OpenYagami は慶應義塾大学の公式プロジェクトではありません
 - [国土地理院の標高タイル DEM5A](https://cyberjapandata.gsi.go.jp/xyz/dem5a/15/29095/12917.txt) を data/dem5a.txt に収録。標高を補間し、建物周囲や構内道を整形しました。data/plateau.json は横浜市の建築物LOD1から抽出した底面の高さです。
 - [地理院タイル](https://maps.gsi.go.jp/help/use.html) の標準地図・全国最新写真を参照して配置を調整しました。地図画像と外観の参考写真は同梱していません。
 - [YIL公式概要](https://yil.st.keio.ac.jp/about/) の36棟前、敷地奥行き約5 m、地上2階という情報をもとに外観を近似しました。
+- YILの1階は、[YILの施設紹介](https://yil.st.keio.ac.jp/about/)と[安藤ハザマの設計解説](https://www.ad-hzm.co.jp/lp/ahad/feature/project05.html)を参考に、ガラス越しに見える段床や家具をコードで作成しました（ri0103）。段数、席数、寸法、色、配置は推定です。写真、図面、ロゴ、外部の家具モデルは取り込んでいません。

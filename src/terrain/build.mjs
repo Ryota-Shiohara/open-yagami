@@ -379,6 +379,7 @@ for (let [id, src, f, k] of list) {
 import { yil } from './yil.mjs';
 begin('YIL', 'Yagami Innovation Laboratory', 141, -55.5);
 group.userData.height = 8.6;
+group.userData.interior = '1F furniture added by ri0103. Approximate layout, reference https://yil.st.keio.ac.jp/about/';
 yil({ box, cy, add, rod });
 finish();
 begin('14', '14棟 創想館', 0, 0, 1058);
