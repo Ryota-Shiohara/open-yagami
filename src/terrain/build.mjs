@@ -228,14 +228,16 @@ function rod(k, A, B, r) {
     new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize()),
   );
 }
+import { teachingWing } from './teaching-wing.mjs';
 function lab(x, z, w, d, h) {
-  box('stone', x, h / 2, z, w, h, d);
+  const { glazedBay } = teachingWing({ box, rod }, x, z, w, d, h);
   roof(x, z, w, d, h);
   for (let s of [-1, 1])
     for (let i = 0; i < 14; i++) {
       let X = x + ((i - 6.5) * w) / 14,
         Z = z + (s * d) / 2;
       for (let j = 0; j < 2; j++) {
+        if (s > 0 && j === 0 && glazedBay(i)) continue;
         let y = (j * h) / 2 + 1.92;
         box('metal', X, y, Z, 5.24, 2.5, 0.12);
         for (let a = 0; a < 4; a++) {
