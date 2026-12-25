@@ -1,8 +1,10 @@
 # ![OpenYagami — 慶應義塾大学 矢上キャンパスの3Dモデル](previews/open-yagami.png)
 
-慶應義塾大学 矢上キャンパスの非公式3Dモデルです。創想館を中心に、地形版ではYILを含む20棟、ほかの3版では19棟の建物、広場、運動場、植栽を収録しています。各棟を個別に選択できるので、キャンパス全体の俯瞰から一棟だけの表示まで切り替えられます。
+**[公開Webビューアで矢上キャンパスを見る / Explore Yagami Campus in 3D](https://www.ryotashiohara.com/projects/open-yagami)**
 
-*An unofficial 3D model of Keio University's Yagami Campus in Yokohama, Japan. The terrain edition includes 20 individually selectable buildings, an offline viewer and procedural model generators.*
+OpenYagamiは、慶應義塾大学 矢上キャンパスの非公式3Dモデルをオープンデータとして公開するプロジェクトです。GLB形式のモデルと棟別のJSONデータをダウンロードできます。地形版には創想館やYILを含む20棟と構内の高低差を収録し、通常版・軽量版・装飾版には19棟を収録しています。ビューアではキャンパス全体を見渡したり、建物を1棟ずつ表示したりできます。
+
+OpenYagami is an unofficial open data project featuring 3D models of Keio University's Yagami Campus in Yokohama, Japan. Download the GLB models and building metadata in JSON, or explore the campus in the web viewer. The terrain edition includes 20 buildings, including Sosokan and YIL. The standard, lite and festival editions each include 19 buildings.
 
 ![矢上キャンパスの全景](previews/campus.jpg)
 
