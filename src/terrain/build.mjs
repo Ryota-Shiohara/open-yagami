@@ -345,6 +345,7 @@ const list = [
   ['35', 1040, 1, 'white'],
   ['36', 1022, 2, 'roof'],
 ];
+import { researchEntrance } from './research-entrance.mjs';
 const names = {
   '07': 'テクノロジーセンター',
   11: '教室棟',
@@ -373,6 +374,7 @@ for (let [id, src, f, k] of list) {
   if (id === '36') block(161.1, -63.2, 13, 9.6, b.height, f, k);
   if (id === '31') box('stone', x - 5, 3.8, -78.5, 9.5, 7.6, 3.2);
   if (id === '16D') box('red', x - 4.4, 8.2, 5.5, 8.8, 16.4, 2.7);
+  if (id === '23' || id === '25') researchEntrance(box, id, x, z, w, d);
   for (const data of Object.values(pool)) {
     const a = (angleXZ * Math.PI) / 180,
       c = Math.cos(a),
