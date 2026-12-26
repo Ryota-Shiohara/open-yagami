@@ -12,7 +12,7 @@ OpenYagami is an unofficial open data project featuring 3D models of Keio Univer
 
 | GLB | 容量 | 特徴 | 棟別データ |
 | --- | ---: | --- | --- |
-| [Terrain 地形版](models/terrain/Yagami.glb) | 47.7 MB | 高低差、渡り廊下、11棟の奥まった入口、創想館の曲面ガラス、YILの外観と1階の家具 | [JSON](models/terrain/buildings.json) |
+| [Terrain 地形版](models/terrain/Yagami.glb) | 50.1 MB | 高低差、渡り廊下、11棟の奥まった入口、創想館の曲面ガラス、YILの外観と1階の家具 | [JSON](models/terrain/buildings.json) |
 | [Standard 通常版](models/standard/Yagami.glb) | 32.8 MB | 外壁・窓・樹木などのテクスチャを内蔵。タイル仕上げの大階段と矢上坂を収録 | [JSON](models/standard/buildings.json) |
 | [Lite 軽量版](models/lite/Yagami.glb) | 7.4 MB | 建物や植栽を簡略化。全景の表示向け | [JSON](models/lite/buildings.json) |
 | [Festival 装飾版](models/festival/Yagami.glb) | 14.7 MB | 祭りをイメージした彩色階段と電飾。画像テクスチャなし | [JSON](models/festival/buildings.json) |
