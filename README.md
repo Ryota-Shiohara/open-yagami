@@ -12,7 +12,7 @@ OpenYagami is an unofficial open data project featuring 3D models of Keio Univer
 
 | GLB | 容量 | 特徴 | 棟別データ |
 | --- | ---: | --- | --- |
-| [Terrain 地形版](models/terrain/Yagami.glb) | 47.5 MB | 高低差、渡り廊下、11棟の奥まった入口、創想館の曲面ガラス、YIL | [JSON](models/terrain/buildings.json) |
+| [Terrain 地形版](models/terrain/Yagami.glb) | 47.7 MB | 高低差、渡り廊下、11棟の奥まった入口、創想館の曲面ガラス、YILの外観と1階の家具 | [JSON](models/terrain/buildings.json) |
 | [Standard 通常版](models/standard/Yagami.glb) | 32.8 MB | 外壁・窓・樹木などのテクスチャを内蔵。タイル仕上げの大階段と矢上坂を収録 | [JSON](models/standard/buildings.json) |
 | [Lite 軽量版](models/lite/Yagami.glb) | 7.4 MB | 建物や植栽を簡略化。全景の表示向け | [JSON](models/lite/buildings.json) |
 | [Festival 装飾版](models/festival/Yagami.glb) | 14.7 MB | 祭りをイメージした彩色階段と電飾。画像テクスチャなし | [JSON](models/festival/buildings.json) |
@@ -61,6 +61,8 @@ npm run build
 - 通常版と装飾版の `Approach` は矢上坂、`Illumination` は電飾です。装飾版の `StairArt` は階段の彩色部分です。
 
 地形版は Y=0 を標高25.1 mと仮定しています。11棟はB2・B1・1F・2Fの4層で、1F入口の後退距離は仮に2.2 mとしています。YILは独自に追加したため sourceId は illustrative で、位置と高さは推定です。
+
+YILの1階は、通り側のガラス越しにLIVE HUBの段床、EAT & LEARNのカウンター、PICNICの曲線ベンチなどが見えます。家具の寸法や配置は推定です。
 
 ## 開発と検証
 
