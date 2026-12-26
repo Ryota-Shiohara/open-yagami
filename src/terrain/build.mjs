@@ -170,15 +170,21 @@ function roof(x, z, w, d, h) {
     box('slate', x - w * 0.03 + j * 3.05, h + 1, z - 2, 1.5, 0.12, 1.55);
   }
 }
+import { pilotis } from './pilotis.mjs';
 function block(x, z, w, d, h, f, k, style = 0) {
-  box(k, x, h / 2, z, w, h, d);
   const dh = h / f;
+  const bottom = group.name === 'Bldg_24' ? dh : 0;
+  box(k, x, (h + bottom) / 2, z, w, h - bottom, d);
+  if (bottom) pilotis(box, x, z, w, d, h, dh);
   for (let sign of [-1, 1])
     for (let side = 0; side < 2; side++) {
       const L = side ? d : w,
         cols = Math.max(2, Math.round(L / (style === 1 ? 3.48 : 4.35))),
         dx = L / cols;
       function plane(col, u, y, depth, width, height, thick) {
+        // Skip the 1F facade after sampling glass() so the seeded window
+        // colours of all subsequent buildings stay unchanged.
+        if (y < bottom) return;
         let offset = sign * ((side ? w : d) / 2 + depth);
         box(
           col,
@@ -209,7 +215,7 @@ function block(x, z, w, d, h, f, k, style = 0) {
         if (style === 1) plane('metal', 0, (r + 0.78) * dh, 0.17, L, 0.081, 0.13);
       }
       for (let j = 0; j <= cols; j += style === 1 ? 2 : 1)
-        plane(k, j * dx - L / 2, h / 2, 0.25, style === 1 ? 0.68 : 0.26, h, 0.53);
+        plane(k, j * dx - L / 2, (h + bottom) / 2, 0.25, style === 1 ? 0.68 : 0.26, h - bottom, 0.53);
     }
   roof(x, z, w, d, h);
 }
