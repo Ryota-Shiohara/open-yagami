@@ -318,6 +318,7 @@ function passage(h) {
   box('brick', 3.17, 1.87, 11, 0.73, 3.74, 11);
   box('stone', 3.17, 3.78, 11, 0.85, 0.14, 11);
 }
+import { library } from './library.mjs';
 const list = [
   ['07', 1012, 4, 'stone'],
   ['11', 2467, 4, 'stone'],
@@ -358,8 +359,8 @@ for (let [id, src, f, k] of list) {
     Object.assign(group.userData, { levels: m.levels, entrance: m.entrance });
     lectureHall({ box, roof, glass, cy }, m);
   } else if (id === '12') lab(x, z, w, d, b.height);
+  else if (id === '15') library({ box, glass, roof }, x, z, w, d, b.height);
   else block(x, z, w, d, b.height, f, k, k === 'red' ? 2 : 0);
-  if (id === '15') box('red', x - 8, b.height + 1, z + 4, 19, 2, 6);
   if (id === '07') box('roof', x - 1, 2.4, 52.7, 37.2, 4.8, 9.7);
   if (id === '36') block(161.1, -63.2, 13, 9.6, b.height, f, k);
   if (id === '31') box('stone', x - 5, 3.8, -78.5, 9.5, 7.6, 3.2);
